@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LeagueX Admin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+  :root {
+    --navy: #0a1628; --navy-mid: #0d2453; --navy-light: #1a3a6e;
+    --blue: #1565c0; --cyan: #4fc3f7; --white: #e8f4fd;
+    --green: #69f0ae; --red: #ff5252; --gold: #ffd54f;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--navy); color:var(--white); font-family:'Rajdhani',sans-serif; min-height:100vh; }
+
+  /* LOGIN */
+  .login-screen {
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:20px;
+  }
+  .login-box {
+    background:var(--navy-mid); border:1px solid var(--navy-light);
+    border-radius:20px; padding:40px; width:100%; max-width:400px; text-align:center;
+  }
+  .login-title { font-family:'Orbitron',monospace; font-size:24px; color:var(--cyan); margin-bottom:8px; letter-spacing:3px; }
+  .login-sub { color:#4a6a9a; margin-bottom:28px; font-size:14px; }
+  .login-input {
+    width:100%; background:var(--navy); border:1px solid var(--navy-light);
+    border-radius:10px; padding:12px 16px; color:var(--white);
+    font-family:'Rajdhani',sans-serif; font-size:15px; margin-bottom:14px;
+  }
+  .login-btn {
+    width:100%; background:linear-gradient(135deg,var(--blue),#0288d1);
+    border:none; border-radius:10px; padding:13px;
+    color:#fff; font-family:'Orbitron',monospace; font-size:13px;
+    letter-spacing:2px; cursor:pointer;
+  }
+  .api-input {
+    width:100%; background:var(--navy); border:1px solid var(--navy-light);
+    border-radius:10px; padding:12px 16px; color:var(--white);
+    font-family:'Rajdhani',monospace; font-size:13px; margin-bottom:14px;
+  }
+
+  /* LAYOUT */
+  .dashboard { display:none; }
+  .sidebar {
+    position:fixed; left:0; top:0; bottom:0; width:220px;
+    background:#060f1f; border-right:1px solid var(--navy-light);
+    padding:24px 0; z-index:10;
+  }
+  .sidebar-logo { font-family:'Orbitron',monospace; font-size:16px; color:var(--cyan); padding:0 20px 24px; letter-spacing:2px; border-bottom:1px solid var(--navy-light); margin-bottom:16px; }
+  .sidebar-logo span { color:var(--blue); }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:12px 20px; cursor:pointer; color:#4a6a9a;
+    font-size:14px; letter-spacing:1px; transition:all 0.2s;
+    border-left:3px solid transparent;
+  }
+  .nav-item:hover { color:var(--white); background:rgba(21,101,192,0.1); }
+  .nav-item.active { color:var(--cyan); border-left-color:var(--cyan); background:rgba(79,195,247,0.05); }
+  .nav-item .icon { font-size:18px; }
+
+  .main { margin-left:220px; padding:28px; min-height:100vh; }
+  .page { display:none; }
+  .page.active { display:block; }
+  .page-title { font-family:'Orbitron',monospace; font-size:20px; color:var(--cyan); letter-spacing:2px; margin-bottom:24px; }
+
+  /* STATS GRID */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
+  .stat-card {
+    background:var(--navy-mid); border:1px solid var(--navy-light);
+    border-radius:14px; padding:20px;
+  }
+  .stat-value { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; color:var(--cyan); }
+  .stat-label { font-size:12px; color:#4a6a9a; letter-spacing:2px; margin-top:6px; }
+
+  /* TABLE */
+  .table-wrap { background:var(--navy-mid); border:1px solid var(--navy-light); border-radius:14px; overflow:hidden; margin-bottom:20px; }
+  .table-header { padding:16px 20px; border-bottom:1px solid var(--navy-light); display:flex; justify-content:space-between; align-items:center; }
+  .table-title { font-family:'Orbitron',monospace; font-size:13px; color:var(--cyan); letter-spacing:2px; }
+  table { width:100%; border-collapse:collapse; }
+  th { padding:10px 16px; text-align:left; font-size:11px; color:#4a6a9a; letter-spacing:2px; border-bottom:1px solid var(--navy-light); }
+  td { padding:10px 16px; font-size:13px; border-bottom:1px solid rgba(26,58,110,0.3); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(21,101,192,0.05); }
+
+  .badge { display:inline-block; padding:2px 10px; border-radius:6px; font-size:11px; letter-spacing:1px; }
+  .badge.green { background:rgba(105,240,174,0.15); color:var(--green); border:1px solid rgba(105,240,174,0.3); }
+  .badge.red { background:rgba(255,82,82,0.15); color:var(--red); border:1px solid rgba(255,82,82,0.3); }
+  .badge.blue { background:rgba(79,195,247,0.15); color:var(--cyan); border:1px solid rgba(79,195,247,0.3); }
+  .badge.gold { background:rgba(255,213,79,0.15); color:var(--gold); border:1px solid rgba(255,213,79,0.3); }
+
+  /* BUTTONS */
+  .btn { padding:7px 16px; border-radius:8px; border:none; cursor:pointer; font-family:'Rajdhani',sans-serif; font-size:13px; letter-spacing:1px; }
+  .btn-cyan { background:var(--blue); color:#fff; }
+  .btn-red { background:rgba(255,82,82,0.2); color:var(--red); border:1px solid var(--red); }
+  .btn-green { background:rgba(105,240,174,0.2); color:var(--green); border:1px solid var(--green); }
+
+  /* GRANT FORM */
+  .form-row { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .form-input {
+    flex:1; min-width:160px; background:var(--navy); border:1px solid var(--navy-light);
+    border-radius:10px; padding:10px 14px; color:var(--white);
+    font-family:'Rajdhani',sans-serif; font-size:14px;
+  }
+
+  /* SEARCH */
+  .search-bar {
+    background:var(--navy); border:1px solid var(--navy-light);
+    border-radius:10px; padding:8px 14px; color:var(--white);
+    font-family:'Rajdhani',sans-serif; font-size:14px; width:260px;
+  }
+
+  .toast {
+    position:fixed; top:20px; right:20px;
+    background:var(--blue); color:#fff;
+    border-radius:10px; padding:12px 20px;
+    font-size:14px; opacity:0; transition:opacity 0.3s;
+    z-index:9999;
+  }
+  .toast.show { opacity:1; }
+
+  .refresh-btn {
+    background:rgba(79,195,247,0.1); border:1px solid rgba(79,195,247,0.3);
+    border-radius:8px; padding:7px 14px; color:var(--cyan);
+    cursor:pointer; font-size:13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-title">LEAGUE<span style="color:#1976d2">X</span></div>
+    <div class="login-sub">Admin Dashboard</div>
+    <input class="api-input" id="api-url-input" placeholder="API URL (e.g. https://leaguex.railway.app)" type="text"/>
+    <input class="login-input" id="admin-key-input" placeholder="Admin Secret Key" type="password"/>
+    <button class="login-btn" onclick="doLogin()">LOGIN →</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+  <div class="sidebar">
+    <div class="sidebar-logo">LEAGUE<span>X</span> <br><span style="font-size:10px;color:#4a6a9a;letter-spacing:1px">ADMIN</span></div>
+    <div class="nav-item active" onclick="showPage('overview')" id="nav-overview"><span class="icon">📊</span> OVERVIEW</div>
+    <div class="nav-item" onclick="showPage('users')" id="nav-users"><span class="icon">👥</span> USERS</div>
+    <div class="nav-item" onclick="showPage('transactions')" id="nav-transactions"><span class="icon">💰</span> TRANSACTIONS</div>
+    <div class="nav-item" onclick="showPage('tools')" id="nav-tools"><span class="icon">🔧</span> TOOLS</div>
+    <div class="nav-item" style="margin-top:auto;position:absolute;bottom:20px;left:0;right:0" onclick="doLogout()"><span class="icon">🚪</span> LOGOUT</div>
+  </div>
+
+  <div class="main">
+
+    <!-- OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="page-title">📊 OVERVIEW</div>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="s-users">—</div><div class="stat-label">TOTAL USERS</div></div>
+        <div class="stat-card"><div class="stat-value" id="s-active">—</div><div class="stat-label">ACTIVE TODAY</div></div>
+        <div class="stat-card"><div class="stat-value" id="s-taps">—</div><div class="stat-label">TOTAL TAPS</div></div>
+        <div class="stat-card"><div class="stat-value" id="s-coins">—</div><div class="stat-label">COINS EARNED</div></div>
+        <div class="stat-card"><div class="stat-value" id="s-wallets">—</div><div class="stat-label">WALLETS CONNECTED</div></div>
+        <div class="stat-card"><div class="stat-value" id="s-refs">—</div><div class="stat-label">TOTAL REFERRALS</div></div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="page" id="page-users">
+      <div class="page-title">👥 USER MANAGEMENT</div>
+      <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center;">
+        <input class="search-bar" id="user-search" placeholder="🔍 Search by name or ID..." oninput="filterUsers()"/>
+        <button class="refresh-btn" onclick="loadUsers()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>USER</th><th>COINS</th><th>TOTAL</th><th>TAPS</th><th>LVL</th><th>WALLET</th><th>STREAK</th><th>STATUS</th><th>ACTIONS</th>
+          </tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="page" id="page-transactions">
+      <div class="page-title">💰 TRANSACTIONS</div>
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        <input class="search-bar" id="tx-user-filter" placeholder="Filter by Telegram ID..."/>
+        <button class="btn btn-cyan" onclick="loadTransactions()">Load</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>USER</th><th>TYPE</th><th>AMOUNT</th><th>NOTE</th><th>DATE</th></tr></thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TOOLS -->
+    <div class="page" id="page-tools">
+      <div class="page-title">🔧 ADMIN TOOLS</div>
+
+      <div class="table-wrap" style="padding:24px;margin-bottom:20px;">
+        <div class="table-title" style="margin-bottom:16px;">💎 GRANT COINS</div>
+        <div class="form-row">
+          <input class="form-input" id="grant-id" placeholder="Telegram ID"/>
+          <input class="form-input" id="grant-amount" placeholder="Amount" type="number"/>
+          <input class="form-input" id="grant-note" placeholder="Note (e.g. contest prize)"/>
+          <button class="btn btn-cyan" onclick="grantCoins()">GRANT</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="padding:24px;">
+        <div class="table-title" style="margin-bottom:16px;">🚫 BAN / UNBAN USER</div>
+        <div class="form-row">
+          <input class="form-input" id="ban-id" placeholder="Telegram ID"/>
+          <button class="btn btn-red" onclick="banUser(true)">BAN</button>
+          <button class="btn btn-green" onclick="banUser(false)">UNBAN</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let API_URL = '';
+let ADMIN_KEY = '';
+let allUsers = [];
+
+function doLogin() {
+  API_URL = document.getElementById('api-url-input').value.trim().replace(/\/$/, '');
+  ADMIN_KEY = document.getElementById('admin-key-input').value.trim();
+  if (!API_URL || !ADMIN_KEY) { showToast('Fill in both fields'); return; }
+  loadOverview();
+}
+
+function doLogout() {
+  API_URL = ''; ADMIN_KEY = '';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(API_URL + path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-admin-key': ADMIN_KEY,
+      ...(opts.headers || {})
+    }
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function loadOverview() {
+  try {
+    const data = await api('/admin/stats');
+    document.getElementById('s-users').textContent   = fmt(data.total_users);
+    document.getElementById('s-active').textContent  = fmt(data.active_today);
+    document.getElementById('s-taps').textContent    = fmt(data.total_taps);
+    document.getElementById('s-coins').textContent   = fmt(data.total_coins_earned);
+    document.getElementById('s-wallets').textContent = fmt(data.wallets_connected);
+    document.getElementById('s-refs').textContent    = fmt(data.total_referrals);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadUsers();
+  } catch(e) {
+    showToast('❌ Login failed — check URL and key');
+  }
+}
+
+async function loadUsers() {
+  try {
+    const data = await api('/admin/users?limit=200');
+    allUsers = data.users;
+    renderUsers(allUsers);
+  } catch(e) { showToast('Failed to load users'); }
+}
+
+function filterUsers() {
+  const q = document.getElementById('user-search').value.toLowerCase();
+  renderUsers(allUsers.filter(u =>
+    u.name?.toLowerCase().includes(q) ||
+    u.username?.toLowerCase().includes(q) ||
+    u.telegram_id?.includes(q)
+  ));
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div style="font-weight:700">${u.name || 'Anonymous'}</div>
+        <div style="font-size:11px;color:#4a6a9a">@${u.username || u.telegram_id}</div>
+      </td>
+      <td><span style="color:var(--cyan)">${fmt(u.coins)}</span></td>
+      <td>${fmt(u.total_coins)}</td>
+      <td>${fmt(u.total_taps)}</td>
+      <td><span class="badge blue">LVL ${u.level}</span></td>
+      <td>${u.wallet ? '<span class="badge green">✓</span>' : '<span class="badge red">✗</span>'}</td>
+      <td>🔥 ${u.streak}</td>
+      <td><span class="badge ${u.is_banned ? 'red' : 'green'}">${u.is_banned ? 'BANNED' : 'ACTIVE'}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-cyan" onclick="prefillGrant('${u.telegram_id}')">Grant</button>
+        <button class="btn btn-red" onclick="quickBan('${u.telegram_id}', ${!u.is_banned})">${u.is_banned ? 'Unban' : 'Ban'}</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadTransactions() {
+  const tid = document.getElementById('tx-user-filter').value.trim();
+  try {
+    const data = await api('/admin/transactions?limit=100' + (tid ? `&telegram_id=${tid}` : ''));
+    const tbody = document.getElementById('tx-tbody');
+    tbody.innerHTML = data.transactions.map(t => `
+      <tr>
+        <td>#${t.id}</td>
+        <td style="font-size:12px;font-family:monospace">${t.telegram_id}</td>
+        <td><span class="badge ${t.type === 'tap' ? 'blue' : t.type === 'daily' ? 'gold' : t.type === 'admin' ? 'green' : 'blue'}">${t.type.toUpperCase()}</span></td>
+        <td style="color:var(--green)">+${fmt(t.amount)}</td>
+        <td style="color:#4a6a9a">${t.note}</td>
+        <td style="font-size:12px">${new Date(t.created_at).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  } catch(e) { showToast('Failed to load transactions'); }
+}
+
+async function grantCoins() {
+  const tid = document.getElementById('grant-id').value.trim();
+  const amount = parseInt(document.getElementById('grant-amount').value);
+  const note = document.getElementById('grant-note').value.trim() || 'Admin grant';
+  if (!tid || !amount) { showToast('Fill all fields'); return; }
+  try {
+    const r = await api('/admin/grant', {
+      method: 'POST',
+      body: JSON.stringify({ telegram_id: tid, amount, note })
+    });
+    showToast(`✅ Granted ${fmt(amount)} coins! New balance: ${fmt(r.new_coins)}`);
+    loadUsers();
+  } catch(e) { showToast('❌ Grant failed: ' + e.message); }
+}
+
+async function banUser(banned) {
+  const tid = document.getElementById('ban-id').value.trim();
+  if (!tid) { showToast('Enter a Telegram ID'); return; }
+  await quickBan(tid, banned);
+}
+
+async function quickBan(tid, banned) {
+  try {
+    await api('/admin/ban', { method: 'POST', body: JSON.stringify({ telegram_id: tid, banned }) });
+    showToast(banned ? '🚫 User banned' : '✅ User unbanned');
+    loadUsers();
+  } catch(e) { showToast('Failed: ' + e.message); }
+}
+
+function prefillGrant(tid) {
+  showPage('tools');
+  document.getElementById('grant-id').value = tid;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'overview') loadOverview();
+  if (name === 'users') loadUsers();
+}
+
+function fmt(n) {
+  if (!n) return '0';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toLocaleString();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
